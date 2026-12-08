@@ -1,55 +1,66 @@
-# Libft
+# libft
 
-A small C library implementing commonly used functions from the C standard library and a few utility helpers. This project is a typical "libft" used for the 42 cursus: a learning exercise that reimplements functions like memory/string utilities, character checks, conversions, simple I/O helpers and a small linked-list API (bonus).
+A C library written from scratch: 34 functions (libc rewrites, string helpers, output to a file descriptor) and 9 linked-list functions, built into the static archive `libft.a`.
 
-## Key features
+![The example below compiled against libft.a and run in a terminal](assets/demo.gif)
 
-- Reimplementations of common C functions: memory operations, string operations, character checks, numeric conversions.
-- Small, well-scoped API suitable for inclusion in student projects and learning C internals.
-- Bonus linked-list utilities (create, push, iterate, map, clear).
-- Simple build via a provided `Makefile` that produces a static archive `libft.a`.
+## Example
 
-## Quickstart — build and use
+```c
+#include <stdio.h>
+#include "libft.h"
 
-Requirements:
+int	main(void)
+{
+	char	**parts = ft_split("  42,  -17 ,,1000  ", ',');
+	t_list	*list = NULL;
+	int		total = 0;
+	char	*sum;
 
-- A POSIX-compatible system and a C compiler (clang or gcc).
-
-Clone the repository and build the static library:
-
-```sh
-git clone https://github.com/sakemyali/Libft
-cd Libft
-make
+	for (int i = 0; parts[i]; i++)
+	{
+		ft_lstadd_back(&list, ft_lstnew(ft_strtrim(parts[i], " ")));
+		printf("[%s] ", (char *)ft_lstlast(list)->content);
+		total += ft_atoi(parts[i]);
+		free(parts[i]);
+	}
+	free(parts);
+	sum = ft_itoa(total);
+	printf("\n%d numbers, sum %s\n", ft_lstsize(list), sum);
+	free(sum);
+	ft_lstclear(&list, free);
+}
 ```
 
-Compile and link with the static archive (one of these will work):
-
-```sh
-# compile and link directly with the archive
-cc -I. main.c libft.a -o main
-
-# or use -L and -l (library name must be `libft.a` -> `-lft`), put -lft after objects
-cc -I. main.c -L. -lft -o main
+```
+[42] [-17] [1000]
+3 numbers, sum 1025
 ```
 
-Run:
+## What is in it
+
+| Group | Functions |
+|---|---|
+| Characters | `ft_isalpha` `ft_isdigit` `ft_isalnum` `ft_isascii` `ft_isprint` `ft_toupper` `ft_tolower` |
+| Memory | `ft_memset` `ft_bzero` `ft_memcpy` `ft_memmove` `ft_memchr` `ft_memcmp` `ft_calloc` |
+| libc strings | `ft_strlen` `ft_strlcpy` `ft_strlcat` `ft_strchr` `ft_strrchr` `ft_strncmp` `ft_strnstr` `ft_strdup` |
+| Numbers | `ft_atoi` `ft_itoa` |
+| String helpers | `ft_substr` `ft_strjoin` `ft_strtrim` `ft_split` `ft_strmapi` `ft_striteri` |
+| Output to an fd | `ft_putchar_fd` `ft_putstr_fd` `ft_putendl_fd` `ft_putnbr_fd` |
+| Lists (`make bonus`) | `ft_lstnew` `ft_lstadd_front` `ft_lstadd_back` `ft_lstsize` `ft_lstlast` `ft_lstdelone` `ft_lstclear` `ft_lstiter` `ft_lstmap` |
+
+## How it works
+
+- `ft_memmove` copies forward when the destination is below the source and backward otherwise, so overlapping ranges come out right.
+- `ft_calloc` returns `NULL` when `nmemb != 0 && size > SIZE_MAX / nmemb`, before multiplying the arguments.
+- `ft_atoi` accumulates in a `long long` and checks against `LONG_MAX` before adding each digit. If the value would pass `LONG_MAX`, it returns `(int)LONG_MAX` for positive input or `(int)LONG_MIN` for negative input.
+- `ft_split` counts the words first, allocates `count + 1` pointers and fills them, so repeated separators give no empty strings (the `,,` above).
+- `ft_putstr_fd` writes in chunks of at most `WRITE_MAX` (2147479552 bytes, the most Linux `write` moves in one call) and stops on a write error.
+
+## Build
 
 ```sh
-./main
-# len('hello') = 5
+make            # libft.a with the 34 core functions
+make bonus      # the same archive with the list functions added
+cc -Wall -Wextra -Werror main.c libft.a
 ```
-
-Notes:
-
-- Many functions mirror their standard counterparts in behavior and signature (see `libft.h`).
-- If you want the bonus linked-list functions compiled into `libft.a`, run:
-
-```sh
-make clean
-make bonus
-```
-
-## Acknowledgements
-
-This project follows the Libft project in the 42 cursus and educational material for learning C.
